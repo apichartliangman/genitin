@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editable Hotel Voucher - Africa Variety Tours</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .voucher-gradient {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+        .accent-gradient {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+        .shadow-elegant {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .editable-input {
+            background: transparent;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .editable-input:focus {
+            background: white;
+            border-color: #f59e0b;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+        }
+        .editable-input:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        .logo-upload-area {
+            border: 2px dashed #d97706;
+            transition: all 0.3s;
+        }
+        .logo-upload-area:hover {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.05);
+        }
+        .logo-preview {
+            max-width: 120px;
+            max-height: 80px;
+            object-fit: contain;
+        }
+        .stamp-upload-area {
+            transition: all 0.3s;
+        }
+        .stamp-upload-area:hover {
+            transform: scale(1.05);
+        }
+        .stamp-preview {
+            max-width: 96px;
+            max-height: 96px;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen py-8 px-4">
+    <div class="max-w-5xl mx-auto">
+        <!-- Main Voucher Container -->
+        <div class="voucher-gradient rounded-2xl shadow-elegant overflow-hidden border border-slate-300">
+            
+            <!-- Header with Company Branding -->
+            <div class="accent-gradient text-white p-6">
+                <div class="flex justify-between items-center">
+                    <!-- Left side - Voucher number -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl font-bold">VOUCHER #</span>
+                        <input type="text" id="voucherNumber" value="" 
+                               class="text-2xl font-bold bg-transparent border-b-2 border-white/30 text-white placeholder-white/70 w-16 focus:border-white focus:outline-none"
+                               placeholder="2">
+                    </div>
+                    
+                    <!-- Right side - Company name and logo -->
+                    <div class="flex items-center gap-4">
+                        <input type="text" id="companyName" value="Africa Variety Tours" 
+                               class="text-2xl font-bold bg-transparent border-b border-white/30 text-white text-right focus:border-white focus:outline-none"
+                               placeholder="Company Name">
+                        
+                        <!-- Logo Upload Area -->
+                        <div id="logoUploadArea" class="logo-upload-area rounded-lg p-2 text-center cursor-pointer bg-white/10 w-16 h-12">
+                            <input type="file" id="logoInput" accept="image/*" class="hidden">
+                            <div id="logoPlaceholder" class="text-white/70">
+                                <svg class="w-6 h-6 mx-auto" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
+                                </svg>
+                            </div>
+                            <img id="logoPreview" class="logo-preview mx-auto hidden w-full h-full object-contain" alt="Company Logo">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Company Contact Info -->
+            <div class="bg-slate-100 px-6 py-3 border-b border-slate-200">
+                <div class="flex justify-end">
+                    <div class="text-right text-sm text-slate-600 space-y-1">
+                        <div class="flex items-center justify-end gap-2">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/>
+                            </svg>
+                            <span>SA: </span>
+                            <input type="text" id="phoneZA" value="" 
+                                   class="bg-transparent border-b border-slate-300 text-slate-600 w-36 focus:border-slate-500 focus:outline-none text-sm"
+                                   placeholder="+27 (0) 60 973 4039">
+                        </div>
+                        <div class="flex items-center justify-end gap-2">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/>
+                            </svg>
+                            <span>TH: </span>
+                            <input type="text" id="phoneTH" value="" 
+                                   class="bg-transparent border-b border-slate-300 text-slate-600 w-36 focus:border-slate-500 focus:outline-none text-sm"
+                                   placeholder="+66 (0) 61 767 8282">
+                        </div>
+                        <div class="flex items-center justify-end gap-2">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
+                                <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
+                            </svg>
+                            <input type="email" id="email" value="" 
+                                   class="bg-transparent border-b border-slate-300 text-slate-600 w-48 focus:border-slate-500 focus:outline-none text-sm"
+                                   placeholder="info@africavarietytours.com">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="p-8 space-y-8">
+                
+                <!-- Recipient Information -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                        </svg>
+                        Service Provider Details
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="space-y-1">
+                            <p class="text-sm font-medium text-slate-600">Business Name</p>
+                            <input type="text" id="businessName" value="" 
+                                   class="editable-input text-gray-900 font-semibold w-full p-2 rounded"
+                                   placeholder="Enter business name">
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-sm font-medium text-slate-600">Address</p>
+                            <textarea id="businessAddress" rows="2" 
+                                      class="editable-input text-gray-700 w-full p-2 rounded resize-none"
+                                      placeholder="Enter address"></textarea>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-sm font-medium text-slate-600">Contact</p>
+                            <input type="text" id="businessContact" value="" 
+                                   class="editable-input text-gray-700 w-full p-2 rounded"
+                                   placeholder="Enter contact number">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Booking Information -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
+                        </svg>
+                        Booking Reference
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="space-y-1">
+                            <p class="text-sm font-medium text-slate-600">Group/Booking Name</p>
+                            <input type="text" id="bookingName" value="" 
+                                   class="editable-input text-gray-900 font-semibold w-full p-2 rounded"
+                                   placeholder="Enter booking name">
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-sm font-medium text-slate-600">Reservation Number</p>
+                            <input type="text" id="reservationNumber" value="" 
+                                   class="editable-input text-gray-700 w-full p-2 rounded"
+                                   placeholder="Enter reservation number">
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-sm font-medium text-slate-600">Confirmed By</p>
+                            <input type="text" id="confirmedBy" value="" 
+                                   class="editable-input text-gray-700 w-full p-2 rounded"
+                                   placeholder="Enter confirmer name">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Service Details -->
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/>
+                        </svg>
+                        Service Requirements
+                    </h3>
+                    <p class="text-slate-600 italic mb-4 text-sm">Please provide the below specified services for:</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div class="space-y-1">
+                                <p class="text-sm font-medium text-slate-600">Number of Guests</p>
+                                <textarea id="guestCount" rows="2" 
+                                          class="editable-input text-gray-900 w-full p-2 rounded resize-none"
+                                          placeholder="Enter guest details"></textarea>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-sm font-medium text-slate-600">Date of Service/Event</p>
+                                <input type="date" id="serviceDate" 
+                                       class="editable-input text-gray-900 font-semibold w-full p-2 rounded"
+                                       placeholder="Select service date">
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-sm font-medium text-slate-600">Time</p>
+                                <input type="text" id="serviceTime" value="" 
+                                       class="editable-input text-gray-900 font-semibold w-full p-2 rounded"
+                                       placeholder="Enter service time">
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-4">
+                            <div class="space-y-1">
+                                <p class="text-sm font-medium text-slate-600">Inclusion</p>
+                                <input type="text" id="menuSelection" value="" 
+                                       class="editable-input text-gray-900 font-semibold w-full p-2 rounded mb-2"
+                                       placeholder="Enter inclusions">
+                                <input type="text" id="additionalNotes" value="" 
+                                       class="editable-input text-slate-600 italic text-sm w-full p-2 rounded"
+                                       placeholder="Additional notes">
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-sm font-medium text-slate-600">Extra/Remarks</p>
+                                <textarea id="extraRemarks" rows="3" 
+                                          class="editable-input text-gray-700 w-full p-2 rounded resize-none"
+                                          placeholder="Enter any extra information or remarks"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button id="generatePDF" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md transition-colors flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                        </svg>
+                        Generate PDF
+                    </button>
+                    <button id="clearForm" class="bg-slate-600 hover:bg-slate-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md transition-colors flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" clip-rule="evenodd"/>
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 012 0v4a1 1 0 11-2 0V7zM12 7a1 1 0 10-2 0v4a1 1 0 102 0V7z" clip-rule="evenodd"/>
+                        </svg>
+                        Clear Form
+                    </button>
+                </div>
+
+                <!-- Footer -->
+                <div class="bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl p-6 border border-slate-200 relative">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div class="text-sm text-slate-700">
+                            <p class="font-medium">This voucher serves as authorization for the specified services.</p>
+                            <p>Please retain this document for your records.</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-slate-600">Generated: <span id="currentDate"></span></p>
+                        </div>
+                    </div>
+                    
+                    <!-- Stamp Upload Area -->
+                    <div class="absolute bottom-4 right-4">
+                        <div id="stampUploadArea" class="stamp-upload-area rounded-lg p-3 text-center cursor-pointer bg-white/50 border-2 border-dashed border-slate-400 hover:border-slate-600 hover:bg-white/70 transition-all w-24 h-24">
+                            <input type="file" id="stampInput" accept="image/*" class="hidden">
+                            <div id="stampPlaceholder" class="text-slate-500 text-xs">
+                                <svg class="w-6 h-6 mx-auto mb-1" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
+                                </svg>
+                                <span>Stamp</span>
+                            </div>
+                            <img id="stampPreview" class="stamp-preview mx-auto hidden w-full h-full object-contain rounded" alt="Company Stamp">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Display current date
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: '2-digit', 
+            year: 'numeric'
+        });
+
+        // Logo upload functionality
+        const logoInput = document.getElementById('logoInput');
+        const logoUploadArea = document.getElementById('logoUploadArea');
+        const logoPlaceholder = document.getElementById('logoPlaceholder');
+        const logoPreview = document.getElementById('logoPreview');
+
+        logoUploadArea.addEventListener('click', () => {
+            logoInput.click();
+        });
+
+        logoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    logoPreview.src = e.target.result;
+                    logoPreview.classList.remove('hidden');
+                    logoPlaceholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Allow drag and drop for logo
+        logoUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            logoUploadArea.style.borderColor = '#f59e0b';
+        });
+
+        logoUploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            logoUploadArea.style.borderColor = '#d97706';
+        });
+
+        logoUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            logoUploadArea.style.borderColor = '#d97706';
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        logoPreview.src = e.target.result;
+                        logoPreview.classList.remove('hidden');
+                        logoPlaceholder.classList.add('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+        });
+
+        // Stamp upload functionality
+        const stampInput = document.getElementById('stampInput');
+        const stampUploadArea = document.getElementById('stampUploadArea');
+        const stampPlaceholder = document.getElementById('stampPlaceholder');
+        const stampPreview = document.getElementById('stampPreview');
+
+        stampUploadArea.addEventListener('click', () => {
+            stampInput.click();
+        });
+
+        stampInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    stampPreview.src = e.target.result;
+                    stampPreview.classList.remove('hidden');
+                    stampPlaceholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Allow drag and drop for stamp
+        stampUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            stampUploadArea.style.borderColor = '#475569';
+        });
+
+        stampUploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            stampUploadArea.style.borderColor = '#94a3b8';
+        });
+
+        stampUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            stampUploadArea.style.borderColor = '#94a3b8';
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        stampPreview.src = e.target.result;
+                        stampPreview.classList.remove('hidden');
+                        stampPlaceholder.classList.add('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+        });
+
+
+
+        // Clear form functionality
+        document.getElementById('clearForm').addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear all form data?')) {
+                // Clear all input fields
+                document.querySelectorAll('input[type="text"], input[type="email"], input[type="date"], textarea').forEach(field => {
+                    field.value = '';
+                });
+                
+                // Reset logo
+                logoPreview.classList.add('hidden');
+                logoPlaceholder.classList.remove('hidden');
+                logoInput.value = '';
+                
+                // Reset stamp
+                stampPreview.classList.add('hidden');
+                stampPlaceholder.classList.remove('hidden');
+                stampInput.value = '';
+                
+                alert('Form cleared successfully!');
+            }
+        });
+
+        // PDF Generation functionality
+        document.getElementById('generatePDF').addEventListener('click', () => {
+            // Hide the action buttons before generating PDF
+            const actionButtons = document.querySelector('.flex.flex-col.sm\\:flex-row.gap-4.justify-center');
+            actionButtons.style.display = 'none';
+            
+            // Use browser's print functionality to generate PDF
+            window.print();
+            
+            // Show the buttons again after print dialog
+            setTimeout(() => {
+                actionButtons.style.display = 'flex';
+            }, 1000);
+        });
+
+        // Print styles for PDF generation
+        const printStyles = `
+            @media print {
+                body { 
+                    background: white !important; 
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+                .bg-gradient-to-br { background: white !important; }
+                .shadow-elegant { box-shadow: none !important; }
+                .editable-input { 
+                    border: none !important; 
+                    background: transparent !important;
+                    box-shadow: none !important;
+                }
+                .editable-input:focus { box-shadow: none !important; }
+                .logo-upload-area { border: 1px solid #ccc !important; }
+                .bg-white.rounded-xl.p-6.shadow-sm.border.border-slate-200 {
+                    background: transparent !important;
+                    border-top: 2px solid #333 !important;
+                    border-left: none !important;
+                    border-right: none !important;
+                    border-bottom: none !important;
+                    box-shadow: none !important;
+                    padding: 1rem 0 !important;
+                    margin-top: 1rem !important;
+                }
+                .editable-input::placeholder {
+                    color: transparent !important;
+                }
+                input:placeholder-shown {
+                    border: none !important;
+                }
+                textarea:placeholder-shown {
+                    border: none !important;
+                }
+                @page { margin: 0.5in; }
+            }
+        `;
+        
+        const styleSheet = document.createElement('style');
+        styleSheet.textContent = printStyles;
+        document.head.appendChild(styleSheet);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97d516d3f30fd02a',t:'MTc1NzU3MTk0MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
