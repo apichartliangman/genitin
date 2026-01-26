@@ -2,664 +2,290 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Travel Itinerary Generator</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Africavariety - Pro Travel Itinerary</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
+        :root { 
+            --primary: #1a2a6c; 
+            --dark-grey: #3c4444; 
+            --teal: #168680; 
+            --border: #ced4da; 
+            --soft-blue: #eef2f7; 
+            --leaf-green: #2e7d32;
+            --transit-bg: #f8f9fa;
         }
-        .segment-card {
-            transition: all 0.2s ease-in-out;
-        }
+
+        /* --- PRINT LOGIC --- */
         @media print {
-            body {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            #controls, #form-container, #header-text, .print-hidden {
-                display: none !important;
-            }
-            #itinerary-display {
-                display: block !important;
-                box-shadow: none !important;
-                border: none !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                max-width: 100% !important;
-            }
-            .trip-group-wrapper {
-                background-color: #f9fafb !important; /* Ensure bg color prints */
-                page-break-inside: avoid;
-            }
-             .trip-group-header {
-                background-color: #2563eb !important; /* Ensure bg color prints */
-            }
-            .itinerary-card, .layover-card, .note-card {
-                page-break-inside: avoid;
-            }
+            body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; background: white !important; padding: 0 !important; }
+            .no-print, button, .csv-controls, .mode-toggle, #input-panel, .baggage-selector, input[type="file"] { display: none !important; }
+            #itinerary-content { box-shadow: none !important; width: 100% !important; margin: 0 !important; padding: 0 !important; border: none !important; }
+            .info-box { background-color: #eef2f7 !important; border: 1px solid #ced4da !important; }
+            .segment-bar { background-color: #3c4444 !important; color: white !important; }
+            .co2-badge { background: #f1f8e9 !important; border: 1px solid #c5e1a5 !important; display: flex !important; }
+            .layover-row { background-color: #f8f9fa !important; border: 1px solid #eee !important; border-top: none !important; }
         }
+
+        body.email-mode { background: #ffffff !important; padding: 10px !important; }
+        body.email-mode #itinerary-content { box-shadow: none !important; border: 1px solid #eee !important; width: 650px !important; padding: 20px !important; margin: 0 auto !important; }
+        body.email-mode .no-print { display: none !important; }
+
+        body { font-family: Segoe UI, Arial, sans-serif; background: #f0f2f5; padding: 20px; color: #333; }
+        #input-panel { max-width: 950px; margin: 0 auto 20px; background: #fff; padding: 25px; border-radius: 8px; border-top: 5px solid var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        #raw-data { width: 100%; height: 140px; margin-top: 10px; border: 1px solid #ccc; padding: 12px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+        
+        #itinerary-content { max-width: 950px; margin: 0 auto; background: white; padding: 40px; box-shadow: 0 0 20px rgba(0,0,0,0.1); position: relative; }
+        .editable { outline: none; transition: background 0.2s; }
+        .editable:hover { background: #fffde7; cursor: pointer; border-radius: 2px; }
+
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px; border-bottom: 2px solid var(--soft-blue); padding-bottom: 20px; }
+        .logo-img { width: 200px; height: auto; cursor: pointer; border: 1px dashed transparent; }
+        .logo-img:hover { border-color: #ccc; }
+        
+        .info-box { background-color: var(--soft-blue); border: 1px solid var(--border); padding: 15px; border-radius: 6px; font-size: 13px; line-height: 1.5; margin-bottom: 20px; }
+        
+        .passenger-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 15px; }
+        .passenger-table th { background: #f8f9fa; text-align: left; padding: 8px; border-bottom: 2px solid #eee; text-transform: uppercase; font-size: 10px; }
+        .passenger-table td { padding: 8px; border-bottom: 1px solid #eee; }
+        
+        .segment-bar { background-color: var(--dark-grey); color: white; padding: 10px 15px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold; margin-top: 20px; }
+        .pnr-tag { background: white; color: #333; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+
+        .flight-card { border: 1px solid #eee; border-top: none; padding: 15px; display: grid; grid-template-columns: 1.2fr 80px 1.2fr 2.5fr; align-items: center; gap: 15px; }
+        
+        .layover-row { background: var(--transit-bg); border-left: 1px solid #eee; border-right: 1px solid #eee; border-bottom: 1px solid #eee; padding: 10px 20px; display: flex; align-items: center; gap: 12px; font-size: 12px; color: #555; }
+        
+        .airport-code { font-size: 24px; font-weight: bold; color: #111; display: block; }
+        .time { font-size: 16px; font-weight: bold; }
+        .leg-date { font-size: 11px; color: var(--teal); font-weight: bold; text-transform: uppercase; }
+        
+        /* AIRLINE LOGO FIX */
+        .airline-logo-container { position: relative; cursor: pointer; width: 110px; }
+        .airline-logo { height: 35px; width: 110px; object-fit: contain; object-position: left; display: block; margin-bottom: 5px; }
+        .airline-info { border-left: 1px solid #eee; padding-left: 15px; font-size: 11px; }
+        
+        .co2-badge { background: #f1f8e9; border: 1px solid #c5e1a5; padding: 10px; border-radius: 6px; margin-top: 15px; font-size: 12px; color: var(--leaf-green); font-weight: bold; display: flex; align-items: center; gap: 8px; }
+
+        .baggage-container { color: var(--leaf-green); font-size: 10px; margin-top: 5px; }
+        .baggage-label { font-weight: bold; cursor: pointer; border-bottom: 1px dashed var(--leaf-green); }
+        .baggage-selector { margin-left: 5px; font-size: 10px; border: 1px solid #ddd; border-radius: 3px; background: #fff; }
+
+        .btn { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .btn-copy { background: #6c5ce7; color: white; }
+        .btn-mode { background: #2980b9; color: white; }
+        .btn-gen { background: #27ae60; color: white; }
+
+        .footer-contact { margin-top: 25px; padding-top: 15px; border-top: 1px solid #eee; text-align: center; color: #777; font-size: 11px; line-height: 1.4; }
+        .footer-main-msg { font-size: 13px; color: var(--teal); font-weight: bold; margin-top: 8px; display: block; }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-800 antialiased">
+<body>
 
-    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
-        
-        <div id="header-text" class="text-center mb-8">
-            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Travel Itinerary Generator</h1>
-            <p class="text-md text-gray-600 mt-2">Use the form below to build and generate a professional travel itinerary.</p>
+<div id="input-panel" class="no-print">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <strong>Smart Itinerary Manager:</strong>
+        <div style="display: flex; gap: 8px;">
+            <button onclick="copyToClipboard()" class="btn btn-copy">📋 Copy for Email</button>
+            <button onclick="toggleEmailMode()" class="btn btn-mode" id="mode-btn">Switch to Email Mode</button>
         </div>
+    </div>
+    <textarea id="raw-data" placeholder="Paste flight data here..."></textarea>
+    <div style="display: flex; gap: 10px; margin-top: 15px;">
+        <button onclick="processInput()" class="btn btn-gen" style="flex: 2;">Generate Itinerary</button>
+        <button onclick="window.print()" class="btn" style="background:#e67e22; color:white; flex:1;">Print to PDF</button>
+        <button onclick="clearWorkspace()" class="btn" style="background:#95a5a6; color:white; flex:1;">Clear</button>
+    </div>
+</div>
 
-        <!-- Form Container -->
-        <div id="form-container" class="max-w-4xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-lg">
-             <!-- Top Level Info -->
-            <div class="border-b border-gray-200 pb-8">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                     <div>
-                        <label for="itinerary-title" class="block text-sm font-medium text-gray-700 mb-1">Itinerary Route</label>
-                        <input type="text" id="itinerary-title" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-sm" placeholder="e.g., Sydney → Paris → Sydney">
-                    </div>
-                     <div>
-                        <label for="reference-number" class="block text-sm font-medium text-gray-700 mb-1">Booking Reference</label>
-                        <input type="text" id="reference-number" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-sm" placeholder="e.g., WXYZ12">
-                    </div>
-                </div>
-                 <div class="mt-6">
-                    <label for="logo-upload" class="block text-sm font-medium text-gray-700 mb-1">Company Logo (Optional)</label>
-                    <input type="file" id="logo-upload" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
-                </div>
-            </div>
-
-            <!-- Passengers -->
-            <div class="border-b border-gray-200 py-8">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4">Passengers</h2>
-                <div id="passengers-list" class="space-y-4"></div>
-                <button onclick="addPassengerSegment()" class="mt-4 px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700">Add Passenger</button>
-            </div>
-            
-             <!-- Itinerary Notes -->
-            <div class="border-b border-gray-200 py-8">
-                <label for="itinerary-notes" class="block text-xl font-semibold text-gray-800 mb-4">Header Notes</label>
-                <textarea id="itinerary-notes" rows="5" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-sm"></textarea>
-            </div>
-             
-            <!-- Footer Notes -->
-            <div class="border-b border-gray-200 py-8">
-                <label for="itinerary-footer-notes" class="block text-xl font-semibold text-gray-800 mb-4">Footer Notes</label>
-                <textarea id="itinerary-footer-notes" rows="5" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-sm"></textarea>
-            </div>
-            
-            <!-- Bulk Add -->
-            <div class="border-b border-gray-200 py-8">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4">Bulk Add Itinerary</h2>
-                <p class="text-sm text-gray-600 mb-3">Paste a full itinerary below. This will replace any trip groups you've manually added.</p>
-                <textarea id="bulk-add-textarea" rows="8" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-sm" placeholder="Paste a full, plain-text itinerary. Example format:
-Outbound: Sydney → Paris
-24h 20m
-Tue, 9 Sept
-Departs: 14:50 Sydney Kingsford Smith Airport (SYD)
-Arrives: 21:10 at Bangkok Suvarnabhumi Airport (BKK)
-Thai Air TG472 - 9h 20m - Economy - Airbus A350-900
----- 2h, 55m layover at BKK ----
-..."></textarea>
-                <button onclick="parseAndAddBulkItinerary()" class="mt-3 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Generate from Text</button>
-            </div>
-
-
-            <!-- Itinerary Builder -->
-            <div id="itinerary-builder" class="py-8 space-y-8">
-                <!-- Trip Groups will be dynamically added here -->
-            </div>
-            
-            <div class="py-8">
-                <label for="co2-emissions" class="block text-xl font-semibold text-gray-800 mb-4">CO2 Emissions (Optional)</label>
-                <input type="text" id="co2-emissions" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-3 text-sm" placeholder="e.g., 3.88 Tonnes of Co2">
-            </div>
-
-            <!-- Action Buttons for Form -->
-            <div class="flex items-center justify-between pt-6 border-t border-gray-200">
-                 <div>
-                    <button onclick="addTripGroup()" class="px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Add Trip Group</button>
-                     <button onclick="resetForm()" class="ml-2 px-5 py-2.5 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700">Reset Data</button>
-                </div>
-                <button onclick="generateItinerary()" class="px-6 py-3 text-base font-medium text-white bg-green-600 rounded-lg hover:bg-green-700">
-                    Generate Itinerary
-                </button>
-            </div>
+<div id="itinerary-content">
+    <div class="header">
+        <div>
+            <h1 class="editable" contenteditable="true" style="margin:0; font-size: 26px;">Flight Travel Itinerary</h1>
+            <p style="margin:5px 0 0 0; font-size:13px;"><span class="editable" contenteditable="true">Reference:</span> <strong class="editable" contenteditable="true">AV-REF-2026</strong></p>
+            <p style="margin:2px 0 0 0; font-size:12px; color:#666;"><span class="editable" contenteditable="true">Issue Date:</span> <span class="editable" contenteditable="true" id="current-date"></span></p>
         </div>
-
-        <!-- Itinerary Display (Initially Hidden) -->
-        <div id="itinerary-display" class="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg hidden overflow-hidden">
-            <div id="controls" class="flex justify-between items-center p-6 pb-0 print-hidden">
-                <button onclick="editItinerary()" class="px-5 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">&larr; Back to Edit</button>
-                <button onclick="downloadPDF()" class="px-5 py-2.5 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700">Download as PDF</button>
-            </div>
-            
-            <div class="flex justify-between items-center bg-blue-600 text-white p-4 sm:p-6 mt-6 print:mt-0">
-                <h2 class="text-2xl sm:text-3xl font-bold">Flight Itinerary</h2>
-                <img id="display-logo" class="h-16 max-w-[200px] object-contain" src="" alt="Company Logo" style="display: none;">
-            </div>
-
-            <div class="p-6 sm:p-8">
-                <div class="border-b-2 border-gray-200 pb-6 mb-6">
-                    <p id="display-itinerary-title" class="text-xl text-center text-gray-700 -mt-2 mb-6"></p>
-                    <div class="flex justify-between items-start text-md">
-                        <div id="display-passengers-container" class="flex flex-col gap-1"></div>
-                        <div><span class="font-semibold text-gray-600">Booking Ref:</span> <span id="display-reference-number" class="font-mono bg-gray-100 text-gray-800 px-2 py-1 rounded-md"></span></div>
-                    </div>
-                    <div id="display-itinerary-notes" class="bg-blue-50 border border-blue-200 text-blue-800 text-[9px] rounded-lg p-4 mt-6 whitespace-pre-line"></div>
-                </div>
-
-                <div id="display-flights-list" class="space-y-8"></div>
-                
-                <div id="display-co2" class="text-center mt-8 pt-6 border-t border-gray-200 text-md text-gray-700 font-semibold"></div>
-
-                <div id="display-itinerary-footer-notes" class="bg-gray-50 border border-gray-200 text-gray-700 text-sm rounded-lg p-4 mt-8 whitespace-pre-line"></div>
-
-                <div class="text-center mt-8 pt-6 border-t border-dashed text-sm text-gray-500">
-                    <p class="font-semibold">Africavariety Tours and Transfers wishes you a safe journey!</p>
-                    <p>Bon Voyage</p>
-                </div>
-            </div>
+        <div onclick="document.getElementById('main-logo-upload').click()">
+            <img id="main-logo" src="https://via.placeholder.com/200x60?text=Click+to+Upload+Logo" class="logo-img">
+            <input type="file" id="main-logo-upload" class="no-print" onchange="previewImage(this, 'main-logo')" style="display:none">
         </div>
     </div>
 
-    <script>
-        let passengerIdCounter = 0;
-        let tripGroupIdCounter = 0;
-        let segmentIdCounter = 0;
-        let logoDataUrl = '';
-        const originalTitle = document.title;
-        const DEFAULT_HEADER_NOTES = `Thank you for booking your flight with Africa Variety Tours and Transfers.  
-This is your E-Ticket, simply print or present this email information at check-in.Please take a minute to verify all your details, especially the passenger names and travel dates. Once your ticket has been issued airline penalties may apply to make any changes or process any cancellations. For certain Low Cost Carriers (LCCs), tickets are non-refundable in case of cancellation. If any of the information you have supplied is incorrect please contact us immediately.`;
-        
-        const DEFAULT_FOOTER_NOTES = `Check-in Information
-The standard check-in time is 2 hours before departure and we strongly recommend that you check-in early. Airlines may close their check-in 1 hour before scheduled time of departure and fully reserve the right to refuse boarding to any passengers who do not comply with these check-in deadlines. For travel to the USA, it is advisable to be at the airport at least 3 hours before your flight leaves, as security checks are more extensive. Africa Variety Tours holds no responsibility for passengers arriving late for check in.
+    <div class="info-box editable" contenteditable="true">
+        Thank you for booking with <strong>Africavariety Tours and Transfers</strong>.
+    </div>
 
-Important Information
-You will need to provide a valid form of photo identification for each passenger (infants and children up to 16 years of age may travel with a birth certificate on domestic flights) when checking in for all flights. For domestic flights ID or Passport are accepted, on international flights Passport only. Failure to produce valid photo proof of identity matching the names on your reservation may result in you being refused check-in without refund.Please take a minute to verify all your details, especially the passenger names and travel dates as once your ticket has been issued airline penalties may apply to make changes. If any of the information you have supplied is incorrect please contact us immediately.`;
+    <div class="no-print" style="margin-bottom:10px;">
+        <button onclick="addPassengerRow()" class="btn" style="padding: 3px 10px; background:#eee;">+ Add Passenger</button>
+    </div>
+    <table class="passenger-table">
+        <thead>
+            <tr>
+                <th><span class="editable" contenteditable="true">Passenger Name</span></th>
+                <th><span class="editable" contenteditable="true">Ticket Number</span></th>
+                <th><span class="editable" contenteditable="true">Status</span></th>
+                <th class="no-print"></th>
+            </tr>
+        </thead>
+        <tbody id="passenger-rows"></tbody>
+    </table>
 
-        // --- FORM BUILDER FUNCTIONS ---
+    <div id="flight-output"></div>
+    <div id="co2-container"></div>
 
-        function addPassengerSegment(data = null) {
-            passengerIdCounter++;
-            const id = `passenger-${passengerIdCounter}`;
-            const div = document.createElement('div');
-            div.id = id;
-            div.className = 'passenger-segment grid grid-cols-1 md:grid-cols-3 gap-4 items-center bg-gray-50 p-3 rounded-lg';
-            div.innerHTML = `
-                <div><label class="text-xs font-medium text-gray-600">First Name</label><input type="text" class="passenger-firstname w-full bg-white border-gray-300 rounded-lg p-2 text-sm mt-1" placeholder="e.g., John"></div>
-                <div><label class="text-xs font-medium text-gray-600">Last Name</label><input type="text" class="passenger-lastname w-full bg-white border-gray-300 rounded-lg p-2 text-sm mt-1" placeholder="e.g., Doe"></div>
-                <div class="md:mt-5"><button onclick="removeElement('${id}')" class="w-full md:w-auto px-3 py-2 text-xs font-medium text-red-700 bg-red-100 rounded-lg">Remove</button></div>`;
-            document.getElementById('passengers-list').appendChild(div);
-            if (data) {
-                div.querySelector('.passenger-firstname').value = data.firstName || '';
-                div.querySelector('.passenger-lastname').value = data.lastName || '';
-            }
+    <div class="info-box" style="margin-top:20px;">
+        <span class="editable" contenteditable="true" style="font-weight:bold; color:var(--primary); display:block; margin-bottom:5px; text-transform: uppercase; font-size: 12px;">Important Information</span>
+        <div class="editable" contenteditable="true" style="font-size:12px;">
+            • Please arrive at the airport at least 3 hours prior to international departures.
+        </div>
+    </div>
+
+    <div class="footer-contact">
+        <div class="editable" contenteditable="true">Contact: <strong>ticket@africavarietytours.com</strong></div>
+        <div class="footer-main-msg">
+            <span class="editable" contenteditable="true">Africavariety Tours and Transfers wishes you a safe journey!</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('current-date').innerText = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    function toggleEmailMode() {
+        const isEmail = document.body.classList.toggle('email-mode');
+        document.getElementById('mode-btn').innerText = isEmail ? "Designer View" : "Email Mode";
+    }
+
+    async function copyToClipboard() {
+        const wasEmail = document.body.classList.contains('email-mode');
+        if (!wasEmail) toggleEmailMode();
+        const content = document.getElementById('itinerary-content');
+        try {
+            const blob = new Blob([content.innerHTML], { type: 'text/html' });
+            const item = new ClipboardItem({ 'text/html': blob });
+            await navigator.clipboard.write([item]);
+            alert("Copied! Paste into your email.");
+        } catch (err) { alert("Copy failed."); }
+        if (!wasEmail) toggleEmailMode();
+    }
+
+    function previewImage(input, targetId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                document.getElementById(targetId).src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
         }
+    }
 
-        function addTripGroup(data = null) {
-            tripGroupIdCounter++;
-            const id = `trip-group-${tripGroupIdCounter}`;
-            const div = document.createElement('div');
-            div.id = id;
-            div.className = 'trip-group p-6 border-2 border-dashed border-gray-300 rounded-xl space-y-4';
-            div.innerHTML = `
-                <div class="flex justify-between items-start">
+    function addPassengerRow(name = "SURNAME / FIRSTNAME", ticket = "TBA") {
+        const row = `<tr>
+            <td><div class="editable" contenteditable="true"><strong>${name}</strong></div></td>
+            <td><div class="editable" contenteditable="true">${ticket}</div></td>
+            <td><div class="editable" contenteditable="true" style="color:green; font-weight:bold;">Confirmed</div></td>
+            <td class="no-print"><button onclick="this.closest('tr').remove()" style="color:red; border:none; background:none; cursor:pointer;">✕</button></td>
+        </tr>`;
+        document.getElementById('passenger-rows').insertAdjacentHTML('beforeend', row);
+    }
+
+    function clearWorkspace() {
+        document.getElementById('flight-output').innerHTML = '';
+        document.getElementById('passenger-rows').innerHTML = '';
+        document.getElementById('co2-container').innerHTML = '';
+        addPassengerRow();
+    }
+
+    function updateBaggage(selectElement) {
+        selectElement.previousElementSibling.innerText = selectElement.value;
+    }
+
+    function processInput() {
+        const text = document.getElementById('raw-data').value;
+        const container = document.getElementById('flight-output');
+        const co2Container = document.getElementById('co2-container');
+        container.innerHTML = '';
+        
+        const pnr = (text.match(/(?:Ref:|Reference:)\s*([A-Z0-9]{5,8})/i) || ["","TBA"])[1];
+        const co2 = (text.match(/([\d\.]+\s*Tonnes of Co2)/i) || ["","0.27 Tonnes of Co2"])[0];
+
+        let html = `<div class="segment-bar">
+            <span>FLIGHT DETAILS</span>
+            <span class="pnr-tag">PNR: <span class="editable" contenteditable="true">${pnr}</span></span>
+        </div>`;
+
+        const lines = text.split('\n');
+        lines.forEach((line, index) => {
+            if (line.trim().startsWith('Departs:')) {
+                let legDate = "TBA";
+                for (let i = 1; i <= 5; i++) {
+                    const match = (lines[index-i] || "").match(/([A-Z][a-z]{2}\s\d{1,2}\s[A-Z][a-z]{2})/i);
+                    if (match) { legDate = match[0]; break; }
+                }
+
+                let airLineLine = "";
+                for(let i=1; i<=6; i++) {
+                    let cand = lines[index+i] || "";
+                    if (cand.includes(' - ') || cand.match(/[A-Z]{2,3}\d+/)) { airLineLine = cand; break; }
+                }
+                
+                const dMatch = line.match(/Departs:\s*([\d:]+)\s*(.*?)\s\((.*?)\)/i);
+                const aMatch = (lines[index + 1] || "").match(/Arrives:\s*([\d:]+)\s*(.*?)\s\((.*?)\)/i);
+                const flightNo = (airLineLine.match(/([A-Z]{2,3}\s?\d{3,4})/) || ["","TBA"])[0].replace(/\s/g, '');
+                const dur = (airLineLine.match(/(\d+h\s\d+m)/) || ["",""])[0];
+                const code = flightNo.substring(0, 2).toUpperCase();
+                const uniqueID = 'logo-' + Math.floor(Math.random() * 100000);
+
+                html += `<div class="flight-card">
                     <div>
-                        <h3 class="text-lg font-bold text-gray-700">Trip Group</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-                            <div><label class="text-sm font-medium">Title</label><input type="text" class="trip-title w-full bg-white border-gray-300 rounded-lg p-2 text-sm mt-1" placeholder="e.g., Outbound: Sydney → Paris"></div>
-                            <div><label class="text-sm font-medium">Total Duration</label><input type="text" class="trip-duration w-full bg-white border-gray-300 rounded-lg p-2 text-sm mt-1" placeholder="e.g., 24h 20m"></div>
-                            <div><label class="text-sm font-medium">Baggage Allowance</label><input type="text" class="baggage-allowance w-full bg-white border-gray-300 rounded-lg p-2 text-sm mt-1" placeholder="e.g., 23kg checked + 7kg carry-on"></div>
-                            <div><label class="text-sm font-medium">E-Ticket Number</label><input type="text" class="eticket-number w-full bg-white border-gray-300 rounded-lg p-2 text-sm mt-1" placeholder="e.g., 123-4567890123"></div>
-                            <div class="md:col-span-2"><label class="text-sm font-medium">Seat Number (Optional)</label><input type="text" class="seat-number w-full bg-white border-gray-300 rounded-lg p-2 text-sm mt-1" placeholder="e.g., 42A, 42B"></div>
+                        <span class="leg-date editable" contenteditable="true">${legDate}</span>
+                        <span class="airport-code editable" contenteditable="true">${dMatch?dMatch[3]:'---'}</span>
+                        <span class="time editable" contenteditable="true">${dMatch?dMatch[1]:'00:00'}</span>
+                        <span class="editable" contenteditable="true" style="font-size:9px; color:#666;">${dMatch?dMatch[2]:'Dep'}</span>
+                    </div>
+                    <div style="text-align:center">
+                        <span class="editable" contenteditable="true" style="font-size:10px; color:var(--leaf-green); font-weight:bold;">${flightNo}</span>
+                        <div style="font-size:18px; color:#ccc;">✈</div>
+                        <span class="editable" contenteditable="true" style="font-size:9px; color:#999;">${dur}</span>
+                    </div>
+                    <div>
+                        <span class="leg-date editable" contenteditable="true">${legDate}</span>
+                        <span class="airport-code editable" contenteditable="true">${aMatch?aMatch[3]:'---'}</span>
+                        <span class="time editable" contenteditable="true">${aMatch?aMatch[1]:'00:00'}</span>
+                        <span class="editable" contenteditable="true" style="font-size:9px; color:#666;">${aMatch?aMatch[2]:'Arr'}</span>
+                    </div>
+                    <div class="airline-info">
+                        <div class="airline-logo-container" onclick="document.getElementById('input-${uniqueID}').click()">
+                            <img id="${uniqueID}" src="https://img.logo.dev/itinerary-airline/${code}?token=pk_shI8O-n7RsyF697z-lFj2A" class="airline-logo" onerror="this.src='https://via.placeholder.com/110x35?text=Click+to+Upload'">
+                            <input type="file" id="input-${uniqueID}" class="no-print" style="display:none" onchange="previewImage(this, '${uniqueID}')">
+                        </div>
+                        <span class="editable" contenteditable="true" style="font-weight:bold; display:block;">${airLineLine}</span>
+                        <div class="baggage-container">
+                            <span>💼 Baggage: </span>
+                            <span class="editable baggage-label" contenteditable="true">1PC each 23Kgs</span>
+                            <select class="no-print baggage-selector" onchange="updateBaggage(this)">
+                                <option value="1PC each 23Kgs">1PC each 23Kgs</option>
+                                <option value="2PC each 23Kgs">2PC each 23Kgs</option>
+                                <option value="1PC each 32KGs">1PC each 32KGs</option>
+                                <option value="No Baggage Included">No Baggage</option>
+                            </select>
                         </div>
                     </div>
-                    <button onclick="removeElement('${id}')" class="px-3 py-2 text-xs font-medium text-red-700 bg-red-100 rounded-lg">Remove Group</button>
-                </div>
-                <div class="segments-container border-t border-gray-200 pt-4 space-y-4"></div>
-                <div class="flex gap-2 pt-4 border-t border-gray-200">
-                    <button onclick="addFlightSegment('${id}')" class="px-4 py-2 text-sm font-medium text-white bg-gray-600 rounded-lg">Add Flight</button>
-                    <button onclick="addLayoverSegment('${id}')" class="px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg">Add Layover</button>
                 </div>`;
-            document.getElementById('itinerary-builder').appendChild(div);
-            if (data) {
-                div.querySelector('.trip-title').value = data.title || '';
-                div.querySelector('.trip-duration').value = data.totalDuration || '';
-                div.querySelector('.baggage-allowance').value = data.baggageAllowance || '';
-                div.querySelector('.eticket-number').value = data.eTicketNumber || '';
-                div.querySelector('.seat-number').value = data.seatNumber || '';
-                if (data.segments) {
-                    data.segments.forEach(seg => {
-                        if (seg.type === 'flight') addFlightSegment(id, seg);
-                        if (seg.type === 'layover') addLayoverSegment(id, seg);
-                    });
-                }
             }
-        }
-        
-        function addFlightSegment(tripGroupId, data = null) {
-            segmentIdCounter++;
-            const id = `segment-${segmentIdCounter}`;
-            const div = document.createElement('div');
-            div.id = id;
-            div.className = 'p-4 border border-gray-200 rounded-xl relative segment-card bg-gray-50';
-            div.dataset.type = 'flight';
-            div.innerHTML = `
-                <button onclick="removeElement('${id}')" class="absolute top-3 right-3 text-gray-400 hover:text-red-600"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg></button>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div><label class="text-xs font-medium">Airline</label><input type="text" class="airline w-full bg-white rounded p-2 text-sm mt-1" placeholder="Thai Air"></div>
-                    <div><label class="text-xs font-medium">Flight No.</label><input type="text" class="flight-number w-full bg-white rounded p-2 text-sm mt-1" placeholder="TG472"></div>
-                    <div><label class="text-xs font-medium">Flight Duration</label><input type="text" class="flight-duration w-full bg-white rounded p-2 text-sm mt-1" placeholder="9h 20m"></div>
-                    <div><label class="text-xs font-medium">Class</label><input type="text" class="flight-class w-full bg-white rounded p-2 text-sm mt-1" placeholder="Economy"></div>
-                    <div class="md:col-span-2"><label class="text-xs font-medium">Aircraft</label><input type="text" class="aircraft w-full bg-white rounded p-2 text-sm mt-1" placeholder="Airbus A350-900"></div>
-                </div>
-                <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div><p class="text-sm font-semibold">Departure</p>
-                        <input type="text" class="departure-airport w-full bg-white rounded p-2 text-sm mt-1" placeholder="Sydney Kingsford Smith (SYD)">
-                        <input type="datetime-local" class="departure-datetime w-full bg-white rounded p-2 text-sm mt-1"></div>
-                    <div><p class="text-sm font-semibold">Arrival</p>
-                        <input type="text" class="arrival-airport w-full bg-white rounded p-2 text-sm mt-1" placeholder="Bangkok Suvarnabhumi (BKK)">
-                        <input type="datetime-local" class="arrival-datetime w-full bg-white rounded p-2 text-sm mt-1"></div>
+
+            const layoverMatch = line.match(/(\d+h,\s*\d+m\s*layover\s*at\s*[A-Z]{3})/i);
+            if (layoverMatch) {
+                html += `<div class="layover-row">
+                    <span style="color:#e67e22;">🕒</span>
+                    <span class="editable" contenteditable="true"><strong>Connection:</strong> ${layoverMatch[0]}</span>
                 </div>`;
-            document.querySelector(`#${tripGroupId} .segments-container`).appendChild(div);
-            if(data) populateFlightData(div, data);
-        }
-
-        function addLayoverSegment(tripGroupId, data = null) {
-            segmentIdCounter++;
-            const id = `segment-${segmentIdCounter}`;
-            const div = document.createElement('div');
-            div.id = id;
-            div.className = 'p-4 border-2 border-dashed border-purple-300 bg-purple-50 rounded-xl relative segment-card';
-            div.dataset.type = 'layover';
-            div.innerHTML = `
-                <button onclick="removeElement('${id}')" class="absolute top-3 right-3 text-gray-400 hover:text-red-600"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg></button>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div><label class="text-sm font-medium text-purple-800">Duration</label><input type="text" class="layover-duration w-full bg-white rounded p-2 text-sm mt-1" placeholder="e.g., 2h, 55m"></div>
-                    <div><label class="text-sm font-medium text-purple-800">Airport</label><input type="text" class="layover-airport w-full bg-white rounded p-2 text-sm mt-1" placeholder="e.g., BKK"></div>
-                </div>`;
-            document.querySelector(`#${tripGroupId} .segments-container`).appendChild(div);
-            if (data) {
-                div.querySelector('.layover-duration').value = data.duration || '';
-                div.querySelector('.layover-airport').value = data.airport || '';
             }
-        }
-        
-        function removeElement(id) { document.getElementById(id).remove(); }
+        });
 
-        // --- ITINERARY GENERATION ---
-
-        function generateItinerary() {
-            const passengerSegments = document.querySelectorAll('.passenger-segment');
-            const passengerNames = Array.from(passengerSegments).map(seg => {
-                const first = seg.querySelector('.passenger-firstname').value;
-                const last = seg.querySelector('.passenger-lastname').value;
-                return `${last}/${first}`.toUpperCase();
-            }).filter(name => name !== '/');
-            
-            const logoImg = document.getElementById('display-logo');
-            if (logoDataUrl) {
-                logoImg.src = logoDataUrl;
-                logoImg.style.display = 'block';
-            } else {
-                logoImg.src = '';
-                logoImg.style.display = 'none';
-            }
-
-            document.getElementById('display-itinerary-title').textContent = document.getElementById('itinerary-title').value;
-            
-            const passengersContainer = document.getElementById('display-passengers-container');
-            passengersContainer.innerHTML = ''; // Clear previous
-            if (passengerNames.length > 0) {
-                passengerNames.forEach((name, index) => {
-                    const pDiv = document.createElement('div');
-                    const isLast = index === passengerNames.length - 1;
-                    const comma = isLast ? '' : ',';
-                    pDiv.innerHTML = `<span class="font-semibold text-gray-600">Passengers:</span> <span class="text-gray-800">${name}${comma}</span>`;
-                    passengersContainer.appendChild(pDiv);
-                });
-            } else {
-                passengersContainer.innerHTML = `<div><span class="font-semibold text-gray-600">Passengers:</span> <span class="text-gray-800">N/A</span></div>`;
-            }
-
-            document.getElementById('display-reference-number').textContent = document.getElementById('reference-number').value || 'N/A';
-            document.getElementById('display-itinerary-notes').innerHTML = document.getElementById('itinerary-notes').value.replace(/\n/g, '<br>');
-            document.getElementById('display-itinerary-footer-notes').innerHTML = document.getElementById('itinerary-footer-notes').value.replace(/\n/g, '<br>');
-            document.getElementById('display-co2').textContent = document.getElementById('co2-emissions').value;
-
-            const displayList = document.getElementById('display-flights-list');
-            displayList.innerHTML = '';
-            
-            const tripGroups = document.querySelectorAll('.trip-group');
-            tripGroups.forEach(group => {
-                const title = group.querySelector('.trip-title').value;
-                const duration = group.querySelector('.trip-duration').value;
-                const baggage = group.querySelector('.baggage-allowance').value;
-                const eTicket = group.querySelector('.eticket-number').value;
-                const seatNumber = group.querySelector('.seat-number').value;
-
-                const groupWrapper = document.createElement('div');
-                groupWrapper.className = 'trip-group-wrapper bg-gray-50 rounded-xl overflow-hidden';
-                
-                const seatHTML = seatNumber ? `<div class="text-sm"><span class="font-semibold text-gray-600">Seats:</span> <span class="text-gray-800">${seatNumber}</span></div>` : '';
-
-                groupWrapper.innerHTML = `
-                    <div class="trip-group-header bg-blue-600 text-white p-4 flex justify-between items-center">
-                        <h3 class="text-xl font-bold">${title}</h3>
-                        <div class="font-semibold text-right">${duration}</div>
-                    </div>
-                    <div class="p-5">
-                         <div class="flex justify-between items-start mb-4 border-b border-gray-200 pb-4">
-                            <div>
-                                <div class="text-sm"><span class="font-semibold text-gray-600">Baggage:</span> <span class="text-gray-800">${baggage || 'N/A'}</span></div>
-                                ${seatHTML}
-                            </div>
-                            <div class="text-right flex-shrink-0 ml-4">
-                                <div class="text-sm"><span class="font-semibold text-gray-600">E-Ticket:</span> <span class="text-gray-800">${eTicket || 'N/A'}</span></div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-                
-                const segmentsContainer = document.createElement('div');
-                segmentsContainer.className = 'space-y-4';
-                group.querySelectorAll('.segment-card').forEach(segment => {
-                    const type = segment.dataset.type;
-                    if (type === 'flight') {
-                        segmentsContainer.appendChild(createFlightDisplayCard(segment));
-                    } else if (type === 'layover') {
-                        segmentsContainer.appendChild(createLayoverDisplayCard(segment));
-                    }
-                });
-                groupWrapper.querySelector('.p-5').appendChild(segmentsContainer);
-                displayList.appendChild(groupWrapper);
-            });
-            
-            switchView(true);
-        }
-
-        function createFlightDisplayCard(segment) {
-            const data = getFlightData(segment);
-            const card = document.createElement('div');
-            card.className = 'itinerary-card';
-            const depDate = new Date(data.departureDateTime);
-            const arrDate = new Date(data.arrivalDateTime);
-            const dayDiff = arrDate.getDate() !== depDate.getDate();
-            const arrivalDateNote = dayDiff ? ` (On ${arrDate.toLocaleDateString('en-GB', {day: 'numeric', month: 'short'})})` : '';
-
-            card.innerHTML = `
-                <p class="font-semibold text-gray-800">
-                    ${depDate.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})} - ${data.airline} ${data.flightNumber} - ${data.flightDuration} - ${data.flightClass} - ${data.aircraft}
-                </p>
-                <p class="mt-1 text-gray-600">
-                    <span class="font-medium">Departs:</span> ${depDate.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', hour12: false})} ${data.departureAirport} → 
-                    <span class="font-medium">Arrives:</span> ${data.arrivalAirport} at ${arrDate.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', hour12: false})}${arrivalDateNote}
-                </p>`;
-            return card;
-        }
-
-        function createLayoverDisplayCard(segment) {
-            const duration = segment.querySelector('.layover-duration').value;
-            const airport = segment.querySelector('.layover-airport').value;
-            const card = document.createElement('div');
-            card.className = 'layover-card text-center text-purple-700 font-semibold py-2';
-            card.innerHTML = `---- ${duration} layover at ${airport} ----`;
-            return card;
-        }
-        
-        // --- UTILITY & VIEW FUNCTIONS ---
-
-        function switchView(showItinerary) {
-            document.getElementById('form-container').classList.toggle('hidden', showItinerary);
-            document.getElementById('header-text').classList.toggle('hidden', showItinerary);
-            document.getElementById('itinerary-display').classList.toggle('hidden', !showItinerary);
-        }
-        function editItinerary() { switchView(false); }
-        function downloadPDF() { window.print(); }
-
-        function resetForm() {
-            // Clear top-level fields
-            document.getElementById('itinerary-title').value = '';
-            document.getElementById('reference-number').value = '';
-            document.getElementById('itinerary-notes').value = DEFAULT_HEADER_NOTES;
-            document.getElementById('itinerary-footer-notes').value = DEFAULT_FOOTER_NOTES;
-            document.getElementById('co2-emissions').value = '';
-            document.getElementById('logo-upload').value = '';
-            logoDataUrl = '';
-            
-            // Clear lists
-            document.getElementById('itinerary-builder').innerHTML = '';
-            document.getElementById('passengers-list').innerHTML = '';
-            
-            // Reset counters
-            tripGroupIdCounter = 0;
-            segmentIdCounter = 0;
-            passengerIdCounter = 0;
-            
-            // Add one empty passenger segment
-            addPassengerSegment();
-
-            // Add one empty trip group
-            addTripGroup();
-        }
-
-        function parseAndAddBulkItinerary() {
-            const textarea = document.getElementById('bulk-add-textarea');
-            const text = textarea.value.trim();
-            if (!text) return;
-
-            // --- 1. Clear the form ---
-            document.getElementById('itinerary-title').value = '';
-            document.getElementById('reference-number').value = '';
-            document.getElementById('co2-emissions').value = '';
-            document.getElementById('passengers-list').innerHTML = '';
-            const itineraryBuilder = document.getElementById('itinerary-builder');
-            itineraryBuilder.innerHTML = '';
-            tripGroupIdCounter = 0;
-            segmentIdCounter = 0;
-            passengerIdCounter = 0;
-
-            // --- 2. Parse the text ---
-            const lines = text.split('\n').map(l => l.trim()).filter(l => l);
-            let currentTripGroupId = null;
-            let year = new Date().getFullYear(); 
-            let currentDateLine = ''; 
-
-            for (let i = 0; i < lines.length; i++) {
-                const line = lines[i];
-
-                if (line.toLowerCase().startsWith('flight itinerary:')) {
-                    document.getElementById('itinerary-title').value = line.substring(17).trim();
-                    continue;
-                } 
-                if (line.toLowerCase().startsWith('passenger')) {
-                    const nameStr = line.substring(line.indexOf(':') > -1 ? line.indexOf(':') + 1 : 9).trim();
-                    const parts = nameStr.split('/');
-                    if (parts.length === 2) addPassengerSegment({ lastName: parts[0], firstName: parts[1] });
-                    continue;
-                } 
-                if (line.toLowerCase().includes('tonnes of co2')) {
-                    document.getElementById('co2-emissions').value = line;
-                    continue;
-                }
-                if (line.toLowerCase().startsWith('outbound:') || line.toLowerCase().startsWith('return:')) {
-                    const title = line;
-                    const duration = (i + 1 < lines.length && lines[i + 1].match(/^(\d+h\s*)?(\d+m\s*)?$/)) ? lines[i + 1] : '';
-                    addTripGroup({ title: title, totalDuration: duration });
-                     if (duration) i++; 
-                    const newTripGroupDiv = itineraryBuilder.querySelector('.trip-group:last-child');
-                    if (newTripGroupDiv) currentTripGroupId = newTripGroupDiv.id;
-                    currentDateLine = '';
-                    continue;
-                }
-                if (line.startsWith('----') && line.endsWith('----')) {
-                    if (currentTripGroupId) {
-                        const layoverContent = line.replace(/----/g, '').trim();
-                        const durationMatch = layoverContent.match(/(.*?)\s+layover at/);
-                        const airportMatch = layoverContent.match(/layover at\s+(.*)/);
-                        addLayoverSegment(currentTripGroupId, {
-                            duration: durationMatch ? durationMatch[1] : '',
-                            airport: airportMatch ? airportMatch[1] : ''
-                        });
-                    }
-                    continue;
-                }
-                if (/^\w{3,},\s\d{1,2}\s\w{3,4}/.test(line)) {
-                    currentDateLine = line;
-                    continue;
-                }
-                if (line.trim().startsWith('Departs:')) {
-                    if (i + 2 < lines.length && lines[i + 1].trim().startsWith('Arrives:')) {
-                        if (!currentTripGroupId) continue;
-
-                        const flightData = {};
-                        const departsLine = line;
-                        const arrivesLine = lines[i + 1];
-                        const detailsLine = lines[i + 2];
-                        
-                        const depMatch = departsLine.match(/Departs:\s*([0-9:]+)\s*(.*?)(,?)$/);
-                        if (depMatch) {
-                            flightData.departureAirport = depMatch[2].trim().replace(/,$/, '');
-                            flightData.departureDateTime = createIsoDateTime(currentDateLine, depMatch[1], year);
-                        }
-                        
-                        const arrMatch = arrivesLine.match(/Arrives:\s*([0-9:]+)\s*(?:at\s*)?(.*)/);
-                        if (arrMatch) {
-                            let arrivalAirportText = arrMatch[2].trim();
-                            const arrivalDateNoteMatch = arrivalAirportText.match(/\(On (.*?)\)/);
-                            let arrivalDateStrToUse = currentDateLine;
-                            if (arrivalDateNoteMatch) {
-                                arrivalDateStrToUse = arrivalDateNoteMatch[1];
-                                arrivalAirportText = arrivalAirportText.replace(arrivalDateNoteMatch[0], '').trim();
-                            }
-                            flightData.arrivalAirport = arrivalAirportText;
-                            flightData.arrivalDateTime = createIsoDateTime(arrivalDateStrToUse, arrMatch[1], year);
-                        }
-                        
-                        const detailParts = detailsLine.split(' - ');
-                        if (detailParts.length >= 4) {
-                            const airlineAndFlightNum = detailParts[0];
-                            const flightNumMatch = airlineAndFlightNum.match(/\s([A-Z]{2}[0-9]{3,4})$/);
-                            if (flightNumMatch) {
-                                flightData.flightNumber = flightNumMatch[1];
-                                flightData.airline = airlineAndFlightNum.replace(flightNumMatch[0], '').trim();
-                            } else {
-                                flightData.airline = airlineAndFlightNum.trim();
-                            }
-                            flightData.flightDuration = detailParts[1];
-                            flightData.flightClass = detailParts[2];
-                            flightData.aircraft = detailParts[3];
-                        }
-
-                        addFlightSegment(currentTripGroupId, flightData);
-                        i += 2;
-                        continue;
-                    }
-                }
-            }
-
-            if(document.querySelectorAll('.passenger-segment').length === 0) addPassengerSegment();
-            if(document.querySelectorAll('.trip-group').length === 0) addTripGroup();
-
-            textarea.value = ''; 
-        }
-        
-        function createIsoDateTime(dateStr, timeStr, year) {
-            if (!dateStr || !timeStr) return '';
-            try {
-                // Handle dates like "21 Sept"
-                let fullDateStr = dateStr.includes(year) ? dateStr : `${dateStr} ${year}`;
-                let dateObj = new Date(`${fullDateStr} ${timeStr}`);
-                if (isNaN(dateObj.getTime())) return ''; 
-                
-                const pad = (num) => String(num).padStart(2, '0');
-                return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
-            } catch (e) {
-                console.error("Could not parse date:", {dateStr, timeStr, year}, e);
-                return '';
-            }
-        }
-
-
-        // --- DATA HELPERS & INITIALIZATION ---
-        
-        function getFlightData(div) {
-            return {
-                airline: div.querySelector('.airline').value, flightNumber: div.querySelector('.flight-number').value,
-                flightDuration: div.querySelector('.flight-duration').value, flightClass: div.querySelector('.flight-class').value,
-                aircraft: div.querySelector('.aircraft').value, departureAirport: div.querySelector('.departure-airport').value,
-                departureDateTime: div.querySelector('.departure-datetime').value, arrivalAirport: div.querySelector('.arrival-airport').value,
-                arrivalDateTime: div.querySelector('.arrival-datetime').value,
-            };
-        }
-        
-        function populateFlightData(div, data) {
-            div.querySelector('.airline').value = data.airline || '';
-            div.querySelector('.flight-number').value = data.flightNumber || '';
-            div.querySelector('.flight-duration').value = data.flightDuration || '';
-            div.querySelector('.flight-class').value = data.flightClass || '';
-            div.querySelector('.aircraft').value = data.aircraft || '';
-            div.querySelector('.departure-airport').value = data.departureAirport || '';
-            div.querySelector('.departure-datetime').value = data.departureDateTime || '';
-            div.querySelector('.arrival-airport').value = data.arrivalAirport || '';
-            div.querySelector('.arrival-datetime').value = data.arrivalDateTime || '';
-        }
-
-        function setupInitialForm() {
-             document.getElementById('itinerary-title').value = 'Sydney → Paris → Sydney';
-             document.getElementById('reference-number').value = 'WXYZ12';
-             document.getElementById('co2-emissions').value = '3.88 Tonnes of Co2';
-             document.getElementById('itinerary-notes').value = DEFAULT_HEADER_NOTES;
-             document.getElementById('itinerary-footer-notes').value = DEFAULT_FOOTER_NOTES;
-
-
-            addPassengerSegment({ firstName: 'Thomas', lastName: 'Liang' });
-            
-            document.getElementById('logo-upload').addEventListener('change', function(event) {
-                const file = event.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        logoDataUrl = e.target.result;
-                    };
-                    reader.readAsDataURL(file);
-                } else {
-                    logoDataUrl = '';
-                }
-             });
-
-            const outboundTrip = {
-                title: 'Outbound: Sydney → Paris', totalDuration: '24h 20m',
-                baggageAllowance: '23kg checked, 7kg carry-on', eTicketNumber: '217-1234567890',
-                seatNumber: '45A, 45B',
-                segments: [
-                    { type: 'flight', airline: 'Thai Air', flightNumber: 'TG472', flightDuration: '9h 20m', flightClass: 'Economy', aircraft: 'Airbus A350-900', departureAirport: 'Sydney Kingsford Smith Airport (SYD)', departureDateTime: '2025-09-09T14:50', arrivalAirport: 'Bangkok Suvarnabhumi Airport (BKK)', arrivalDateTime: '2025-09-09T21:10' },
-                    { type: 'layover', duration: '2h, 55m', airport: 'BKK' },
-                    { type: 'flight', airline: 'Thai Air', flightNumber: 'TG930', flightDuration: '12h 5m', flightClass: 'Economy', aircraft: 'Boeing 777-300ER', departureAirport: 'Bangkok Suvarnabhumi Airport (BKK)', departureDateTime: '2025-09-10T00:05', arrivalAirport: 'Paris Charles de Gaulle Airport (CDG)', arrivalDateTime: '2025-09-10T07:10' }
-                ]
-            };
-            addTripGroup(outboundTrip);
-            
-            const returnTrip = {
-                title: 'Return: Paris → Sydney', totalDuration: '22h 50m',
-                baggageAllowance: '23kg checked, 7kg carry-on', eTicketNumber: '217-1234567890',
-                seatNumber: '42J, 42K',
-                segments: [
-                     { type: 'flight', airline: 'Thai Air', flightNumber: 'TG931', flightDuration: '11h 15m', flightClass: 'Economy', aircraft: 'Boeing 777-300ER', departureAirport: 'Paris Charles de Gaulle Airport (CDG)', departureDateTime: '2025-09-20T13:40', arrivalAirport: 'Bangkok Suvarnabhumi Airport (BKK)', arrivalDateTime: '2025-09-21T05:55' },
-                     { type: 'layover', duration: '2h, 35m', airport: 'BKK' },
-                     { type: 'flight', airline: 'Thai Air', flightNumber: 'TG475', flightDuration: '9h 0m', flightClass: 'Economy', aircraft: 'Airbus A350-900', departureAirport: 'Bangkok Suvarnabhumi Airport (BKK)', departureDateTime: '2025-09-21T08:30', arrivalAirport: 'Sydney Kingsford Smith Airport (SYD)', arrivalDateTime: '2025-09-21T20:30' }
-                ]
-            };
-            addTripGroup(returnTrip);
-        }
-
-        window.onload = setupInitialForm;
-        window.addEventListener('afterprint', () => { document.title = originalTitle; });
-    </script>
+        container.innerHTML = html;
+        co2Container.innerHTML = `<div class="co2-badge"><span>🌿</span> <span class="editable" contenteditable="true">Environmental Impact: ${co2}</span></div>`;
+    }
+    addPassengerRow();
+</script>
 </body>
 </html>
-
-
